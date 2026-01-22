@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title> 5-year Prediabetes Risk Calculator</title>
+
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    background: #f7f9fc;
+    margin: 40px;
+  }
+
+  .container {
+    max-width: 480px;
+    background: #ffffff;
+    padding: 25px;
+    border-radius: 10px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+  }
+
+  h2 {
+    text-align: center;
+    margin-bottom: 20px;
+  }
+
+  label {
+    font-weight: bold;
+    margin-top: 15px;
+    display: block;
+  }
+
+  input {
+    width: 100%;
+    padding: 8px;
+    margin-top: 5px;
+    font-size: 14px;
+  }
+
+  button {
+    margin-top: 20px;
+    width: 100%;
+    padding: 12px;
+    background-color: #007BFF; /* BLUE */
+    color: white;
+    font-size: 16px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+
+  button:hover {
+    background-color: #0056b3;
+  }
+
+  .result {
+    margin-top: 25px;
+    padding: 15px;
+    border-radius: 6px;
+    font-size: 16px;
+    line-height: 1.5;
+  }
+
+  .low { background: #eafaf1; color: #1e8449; }
+  .moderate { background: #fef9e7; color: #9a7d0a; }
+  .high { background: #fdebd0; color: #af601a; }
+  .veryhigh { background: #f5b7b1; color: #922b21; }
+
+  .note {
+    font-size: 12px;
+    color: #555;
+    margin-top: 15px;
+  }
+</style>
+</head>
+
+<body>
+
+<div class="container">
+  <h2>5-Year Prediabetes Risk Calculator</h2>
+
+  <label>Age (years)</label>
+  <input type="number" id="age" value="45" min="18" max="90">
+
+  <label>BMI (kg/m²)</label>
+  <input type="number" id="bmi" value="24" step="0.1" min="15" max="40">
+
+  <label>Fasting Plasma Glucose (mmol/L)</label>
+  <input type="number" id="fpg" value="5.0" step="0.1" min="3.0" max="7.0">
+
+  <button onclick="calculateRisk()">Calculate Risk</button>
+
+  <div id="output"></div>
+
+  <div class="note">
+    This calculator estimates the 5-year risk of incident prediabetes based on a Cox proportional hazards model
+    developed in a Chinese adult population over 20 years old. Results are intended for risk stratification and screening purposes.
+  </div>
+</div>
+
+<script>
+function calculateRisk() {
+
+  const age = parseFloat(document.getElementById("age").value);
+  const bmi = parseFloat(document.getElementById("bmi").value);
+  const fpg = parseFloat(document.getElementById("fpg").value);
+
+  if (isNaN(age) || isNaN(bmi) || isNaN(fpg)) {
+    alert("Please enter valid numeric values.");
+    return;
+  }
+
+  // Model coefficients
+  const intercept = -12.47732;
+  const beta_age = 0.03266;
+  const beta_bmi = 0.10139;
+  const beta_fpg = 1.35242;
+
+  // Baseline survival at 5 years (from Cox model)
+  const S0_5y = 0.7107995;
+
+  // Linear predictor
+  const lp = intercept + beta_age * age + beta_bmi * bmi + beta_fpg * fpg;
+
+  // 5-year risk
+  const risk = 1 - Math.pow(S0_5y, Math.exp(lp));
+  const riskPct = (risk * 100).toFixed(1);
+
+  let cls = "";
+  let advice = "";
+
+  if (risk < 0.05) {
+    cls = "low";
+    advice = "Low risk. Maintain a healthy diet, regular physical activity, and routine glucose monitoring.";
+  } else if (risk < 0.10) {
+    cls = "moderate";
+    advice = "Moderate risk. Lifestyle modification is recommended, including weight control and increased physical activity.";
+  } else if (risk < 0.20) {
+    cls = "high";
+    advice = "High risk. Structured lifestyle intervention and closer clinical follow-up are advised.";
+  } else {
+    cls = "veryhigh";
+    advice = "Very high risk. Intensive lifestyle intervention and clinical evaluation should be considered.";
+  }
+
+  document.getElementById("output").innerHTML =
+    `<div class="result ${cls}">
+       <strong>Predicted 5-year risk:</strong> ${riskPct}%<br><br>
+       <strong>Recommendation:</strong><br>${advice}
+     </div>`;
+}
+</script>
+
+</body>
+</html>
